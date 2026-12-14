@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>LORIS score explorer</title>
+<meta name="claude:search" content="Interactive companion page for a student talk on LORIS, an immunotherapy response score. Visitors guess how many of 100 patients respond, change six patient features to compare the raw score with a calibrated probability, and set a treatment threshold. Navy and gold, in English and Chinese. Also: calculator, calibration demo, decision curve demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1620);--ink:light-dark(#1c1c1c,#eef3f7);--mut:light-dark(#575757,#b3bfc9);--navy:#005384;--band:light-dark(#005384,#003a5e);--key:light-dark(#005384,#7cc3ee);--gold:light-dark(#8f6010,#e7b34f);--soft:light-dark(#eaf0f6,#16283a);--line:light-dark(#c9d2da,#35495b);--off:light-dark(#b9c3cc,#4a5d6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Arial,"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(28px,4vw,56px) max(5vw,16px)}section>*,header>*,footer>*{max-width:1160px;margin-inline:auto}
+h1,h2{line-height:1.12;margin:0 0 12px;text-wrap:balance}h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(26px,3.2vw,36px);color:var(--key)}h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 14px;max-width:66ch}small,.mut{font-size:14px;color:var(--mut)}
+header{background:var(--band);color:#fff}header p{color:#e4eef6}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;font-size:15px}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 16px;cursor:pointer}
+header button{background:#fff;color:#00405f;border-color:#fff;font-weight:700}.lg{display:flex;flex:none}header .lg button{background:transparent;color:#fff;border-color:#8fb8d3;border-radius:6px 0 0 6px}header .lg button+button{border-radius:0 6px 6px 0;border-left:0}header .lg button[aria-pressed=true]{background:#fff;color:#00405f}
+button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+:focus-visible{outline:3px solid #e0a52e;outline-offset:2px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gold);cursor:pointer}header input[type=range]{accent-color:#f0bf5a}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:clamp(3px,.6vw,7px)}.dots i{aspect-ratio:1;border-radius:50%;background:#2f7099}.dots .g{background:#fff}.dots .r{background:#f0bf5a}
+.big{font-size:clamp(40px,6vw,64px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:8px}.lab{display:flex;justify-content:space-between;gap:12px;font-weight:700}.lab output{font-variant-numeric:tabular-nums;color:var(--key)}
+.out{background:var(--soft);padding:clamp(18px,2.5vw,30px);border-radius:8px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.pair .big{margin-bottom:6px}.b{color:var(--gold)}.a{color:var(--mut)}
+.f{display:grid;grid-template-columns:7.5em 1fr 3.4em;gap:10px;align-items:center;font-size:15px;margin:6px 0}.f b{text-align:right;font-variant-numeric:tabular-nums;font-weight:400}
+.t{position:relative;height:16px;background:linear-gradient(var(--off),var(--off)) 50%/1px 100% no-repeat}.t i{position:absolute;top:0;bottom:0;background:var(--key);border-radius:2px}.t .n{background:var(--gold)}
+.s{display:grid;grid-template-columns:13em 1fr 9em;gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.k{display:flex;height:34px;background:var(--soft);border-radius:4px;overflow:hidden}.k i{background:var(--key)}.k i+i{background:var(--off)}
+.nb{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}a{color:inherit}.key span{display:inline-flex;align-items:center;gap:7px;margin-right:20px}.key i{width:14px;height:14px;border-radius:3px;background:var(--key)}.key span+span i{background:var(--off)}
+.tint{background:var(--soft)}footer{background:var(--band);color:#e4eef6;font-size:15px}footer b{color:#fff}
+html[lang=en] .zh,html[lang=zh-Hant] .en{display:none}[hidden]{display:none!important}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.s{grid-template-columns:1fr auto;gap:8px 12px}.s>div:nth-child(2){grid-column:1/-1;order:3}.s>div:last-child{text-align:right}}
+</style></head><body>
+<header>
+ <div class="top"><span><span class="en">LORIS, immunotherapy response score</span><span class="zh">LORIS 免疫治療反應分數</span></span><span class="lg" role="group" aria-label="Language 語言"><button id="lz" lang="zh-Hant">中文</button><button id="le" lang="en">English</button></span></div>
+ <div class="two"><div>
+  <h1><span class="en">The average score was 0.46. How many patients responded?</span><span class="zh">平均分數是 0.46，有多少病人真的有反應？</span></h1>
+  <p><span class="en">LORIS gives each cancer patient a score from 0 to 1. We scored 968 patients the model had never seen. Out of every 100, how many do you think responded to immunotherapy?</span><span class="zh">LORIS 會給每位癌症病人一個 0 到 1 的分數。我們替 968 位模型沒看過的病人打分數。你覺得每 100 人中，有幾位對免疫治療有反應？</span></p>
+  <label class="lab" for="guess"><span><span class="en">My guess</span><span class="zh">我的答案</span></span><span id="gv">46</span></label>
+  <input type="range" id="guess" min="0" max="100" value="46">
+  <button id="show"><span class="en">Show the answer</span><span class="zh">看答案</span></button>
+ </div><div>
+  <div class="dots" id="dots" role="img" aria-label="100 patients"></div>
+  <p id="ans" aria-live="polite" style="margin-top:18px;min-height:5em"></p>
+ </div></div>
+</header>
+
+<section>
+ <h2><span class="en">A score is not a probability</span><span class="zh">分數不等於機率</span></h2>
+ <p><span class="en">Change the patient and compare the raw score with the calibrated chance of response. The three patients are invented examples.</span><span class="zh">調整病人條件，比較原始分數與校準後的反應機率。三位病人都是虛構的例子。</span></p>
+ <div class="row" id="pre" style="margin-bottom:22px"></div>
+ <div class="two" style="align-items:start"><div id="ctl"></div>
+ <div class="out" aria-live="polite">
+  <div class="pair"><div><div class="big a" id="raw"></div><span class="en">raw LORIS score</span><span class="zh">LORIS 原始分數</span></div><div><div class="big b" id="cal"></div><span class="en">calibrated chance of response</span><span class="zh">校準後的反應機率</span></div></div>
+  <h3><span class="en">What moves this score</span><span class="zh">哪些因素影響這個分數</span></h3>
+  <div id="why"></div>
+  <small><span class="en">Compared with the average training patient. Right raises the score, left lowers it.</span><span class="zh">與訓練資料的平均病人相比。往右提高分數，往左降低分數。</span></small>
+ </div></div>
+</section>
+
+<section class="tint" style="--soft:light-dark(#fff,#0c1620)">
+ <h2><span class="en">Where would you set the bar?</span><span class="zh">你會把門檻設在哪裡？</span></h2>
+ <p><span class="en">Suppose a patient is treated only when the predicted chance reaches your threshold. This is what would have happened to the same 968 patients, 243 of whom responded.</span><span class="zh">假設預測機率達到你設定的門檻才治療。以下是同樣 968 位病人的結果，其中 243 位實際有反應。</span></p>
+ <label class="lab" for="thr"><span><span class="en">Treat when the chance is at least</span><span class="zh">機率至少多少才治療</span></span><output id="tv" for="thr"></output></label>
+ <input type="range" id="thr" min="5" max="60" value="30">
+ <p class="key mut" style="margin-top:10px"><span><i></i><span class="en">Responders treated</span><span class="zh">有反應且接受治療</span></span><span><i></i><span class="en">Non-responders treated</span><span class="zh">無反應卻接受治療</span></span></p>
+ <div id="str" aria-live="polite"></div>
+ <p class="mut" style="margin-top:14px"><span class="en">Net benefit counts responders treated, minus non-responders treated weighted by your threshold, per 100 patients. Zero equals treating nobody. The TMB rule treats everyone with at least 10 mutations per megabase.</span><span class="zh">淨效益是每 100 位病人中，有反應且接受治療的人數，減去依門檻加權的無反應治療人數。0 等於完全不治療。TMB 規則是治療所有每百萬鹼基至少 10 個突變的病人。</span></p>
+</section>
+
+<section>
+ <div class="two" style="align-items:start"><div>
+ <h2><span class="en">The authors have an official tool</span><span class="zh">作者提供了官方工具</span></h2>
+ <p><span class="en">The official LORIS calculator already shows a response probability instead of the raw score. Our calibration used the training patients only, and it differs from the official table by about 3 percentage points on average, for scores from 0.2 to 0.9.</span><span class="zh">官方的 LORIS 計算器顯示的就是反應機率，而不是原始分數。我們的校準只用訓練病人，在分數 0.2 到 0.9 之間，與官方查表平均相差約 3 個百分點。</span></p>
+ <p><a style="color:var(--key);font-weight:700" href="https://loris.ccr.cancer.gov/">loris.ccr.cancer.gov</a></p></div>
+ <div><h3><span class="en">How this page calculates</span><span class="zh">本頁如何計算</span></h3>
+ <p><span class="en">The score uses the pan-cancer formula in the paper, with TMB capped at 50, NLR at 25 and age at 85. The official site uses slightly different coefficients, so its result can differ. Calibrated chance: logit(p) = 1.031 × logit(score) − 0.866.</span><span class="zh">分數使用論文的泛癌公式，TMB 上限 50、NLR 上限 25、年齡上限 85。官方網站的係數略有不同，結果可能不一樣。校準公式：logit(p) = 1.031 × logit(分數) − 0.866。</span></p></div></div>
+</section>
+<footer><p><b><span class="en">For teaching only, not medical advice.</span><span class="zh">僅供教學，不是醫療建議。</span></b> <span class="en">This is an independent student project, not affiliated with the authors, NCI or MSK. Nothing you enter leaves your browser.</span><span class="zh">這是獨立的學生專題，與論文作者、NCI、MSK 無關。你輸入的內容不會離開你的瀏覽器。</span></p>
+<p style="margin:0">Chang TG, et al. Nature Cancer 5, 1158–1175 (2024). <a href="https://doi.org/10.1038/s43018-024-00772-7">doi.org/10.1038/s43018-024-00772-7</a></p></footer>
+<script>
+{
+const D={"coef":{"TMB":0.0371,"Systemic_therapy_history":-0.8775,"Albumin":0.5382,"NLR":-0.033,"Age":0.0049,"Bladder":-0.3323,"Breast":-0.3323,"Colorectal":-0.102,"Endometrial":-0.0079,"Esophageal":0.55,"Gastric":0.2306,"Head & Neck":0.0678,"Hepatobiliary":-0.1189,"Melanoma":-0.0086,"Mesothelioma":0.1255,"NSCLC":0.0008,"Ovarian":-0.052,"Pancreatic":-1.1169,"Renal":0.5451,"Sarcoma":0.0542,"SCLC":-0.0033},"mean":{"TMB":9.7145,"Systemic_therapy_history":0.6629,"Albumin":3.8106,"NLR":5.832,"Age":61.7783,"Bladder":0.0674,"Breast":0.0124,"Colorectal":0.029,"Endometrial":0.028,"Esophageal":0.0249,"Gastric":0.0446,"Head & Neck":0.0498,"Hepatobiliary":0.0373,"Melanoma":0.1577,"Mesothelioma":0.0207,"NSCLC":0.3434,"Ovarian":0.0239,"Pancreatic":0.0156,"Renal":0.0757,"Sarcoma":0.0342,"SCLC":0.0353},"b0":-2.0886,"n":968,"resp":243,"tmb":[223,83],"thr":[[5,968,243,960,243],[6,967,243,952,243],[7,966,243,944,243],[8,966,243,935,243],[9,966,243,924,242],[10,964,243,910,241],[11,961,243,892,240],[12,960,243,879,238],[13,956,243,861,236],[14,951,243,841,235],[15,948,243,811,232],[16,943,243,774,227],[17,936,243,742,222],[18,933,243,702,218],[19,930,242,674,214],[20,921,241,625,206],[21,915,241,577,198],[22,907,241,541,192],[23,898,240,508,188],[24,888,240,484,182],[25,880,238,459,176],[26,871,237,440,175],[27,860,236,407,169],[28,846,236,386,165],[29,832,234,372,161],[30,812,232,350,152],[31,788,229,332,146],[32,768,227,313,137],[33,748,223,290,131],[34,723,222,272,125],[35,696,218,258,120],[36,675,214,240,112],[37,645,209,226,105],[38,615,205,212,98],[39,578,198,196,95],[40,550,194,183,91],[41,531,190,168,85],[42,506,187,157,80],[43,485,182,147,78],[44,468,178,138,78],[45,449,175,129,74],[46,430,175,124,71],[47,404,169,110,64],[48,386,165,100,58],[49,375,163,95,54],[50,359,156,92,52],[51,340,149,89,50],[52,324,140,83,48],[53,310,137,78,46],[54,289,131,68,42],[55,271,124,62,39],[56,257,119,52,34],[57,240,112,48,31],[58,226,105,44,28],[59,212,98,37,23],[60,196,95,32,20]]},$=i=>document.getElementById(i),H=document.documentElement,zh=()=>H.lang!=='en',L=(e,z)=>zh()?z:e;
+const sig=z=>1/(1+Math.exp(-z)),pc=p=>Math.round(p*100)+'%',mi=s=>String(s).replace('-','−');
+const C={Bladder:'膀胱癌',Breast:'乳癌',Colorectal:'大腸直腸癌',Endometrial:'子宮內膜癌',Esophageal:'食道癌',Gastric:'胃癌','Head & Neck':'頭頸癌',Hepatobiliary:'肝膽癌',Melanoma:'黑色素瘤',Mesothelioma:'間皮瘤',NSCLC:'非小細胞肺癌',Ovarian:'卵巢癌',Pancreatic:'胰臟癌',Renal:'腎癌',Sarcoma:'肉瘤',SCLC:'小細胞肺癌'};
+const N=[['TMB','TMB (mutations/Mb)','TMB（突變數/Mb）',0,50,1,'TMB','TMB'],['Albumin','Albumin (g/dL)','白蛋白（g/dL）',2,5.3,.1,'Albumin','白蛋白'],['NLR','Neutrophil-to-lymphocyte ratio','嗜中性球與淋巴球比值',.5,25,.5,'NLR','NLR'],['Age','Age (years)','年齡（歲）',18,85,1,'Age','年齡']];
+const P=[['Patient A','病人 A',{TMB:30,Albumin:4.3,NLR:2.5,Age:66,th:0,ct:'Melanoma'}],['Patient B','病人 B',{TMB:8,Albumin:3.9,NLR:4.5,Age:62,th:0,ct:'NSCLC'}],['Patient C','病人 C',{TMB:2,Albumin:3,NLR:12,Age:58,th:1,ct:'Pancreatic'}]];
+let v={...P[1][2]},cur=1,open=false;const real=Math.round(D.resp/D.n*100);
+function guess(){const g=+$('guess').value;$('gv').textContent=g;
+ $('dots').innerHTML=Array.from({length:100},(_,i)=>`<i class="${open?(i<real?'r':''):(i<g?'g':'')}"></i>`).join('');
+ $('dots').setAttribute('aria-label',open?L(`${real} of 100 patients responded`,`100 位病人中有 ${real} 位有反應`):L(`Your guess: ${g} of 100`,`你的答案：100 位中有 ${g} 位`));
+ const d=Math.abs(g-real);$('ans').innerHTML=open?`<b style="font-size:24px;color:#f7cf7d">${L(`${real} of 100 responded.`,`每 100 人中有 ${real} 位有反應。`)}</b><br>`+L(d<=3?'Your guess was very close. ':`Your guess was off by ${d}. `,d<=3?'你的答案非常接近。':`你的答案差了 ${d} 人。`)+L('The raw score ranks patients well, but it reads too high as a probability, because training gave responders extra weight.','原始分數能替病人排序，但當成機率來看會偏高，因為訓練時給了有反應的病人較高的權重。'):L('Each dot is one patient. White dots are your guess.','每個圓點代表一位病人，白色是你的答案。')}
+function build(){$('pre').innerHTML=P.map((p,i)=>`<button id="p${i}" aria-pressed="${i===cur}">${L(p[0],p[1])}</button>`).join('');
+ $('ctl').innerHTML=N.map(([k,e,z,a,b,s])=>`<label class="lab" for="r${k}"><span>${L(e,z)}</span><output id="o${k}" for="r${k}">${v[k]}</output></label><input type="range" id="r${k}" min="${a}" max="${b}" step="${s}" value="${v[k]}">`).join('')
+ +`<div class="two" style="gap:16px;margin-top:8px"><label><span class="lab">${L('Cancer type','癌別')}</span><select id="ct" style="width:100%;margin-top:6px">${Object.keys(C).map(c=>`<option value="${c.replace('&','&amp;')}"${c===v.ct?' selected':''}>${L(c.replace('&','&amp;'),C[c])}</option>`).join('')}</select></label><div><span class="lab" id="thl">${L('Systemic therapy before?','先前接受過全身性治療？')}</span><div class="row" style="margin-top:6px" role="group" aria-labelledby="thl"><button id="t1" aria-pressed="${v.th===1}">${L('Yes','有')}</button><button id="t0" aria-pressed="${v.th===0}">${L('No','沒有')}</button></div></div></div>`;
+ P.forEach((p,i)=>$('p'+i).onclick=()=>{v={...p[2]};cur=i;build();$('p'+i).focus()});
+ N.forEach(([k])=>$('r'+k).oninput=e=>{v[k]=+e.target.value;$('o'+k).textContent=v[k];touch()});
+ $('ct').onchange=e=>{v.ct=e.target.value;touch()};[0,1].forEach(t=>$('t'+t).onclick=()=>{v.th=t;[0,1].forEach(q=>$('t'+q).setAttribute('aria-pressed',q===t));touch()});calc()}
+function touch(){cur=-1;P.forEach((_,i)=>$('p'+i).setAttribute('aria-pressed',false));calc()}
+function calc(){const w=D.coef,m=D.mean,z=D.b0+N.reduce((a,[k])=>a+w[k]*v[k],0)+w.Systemic_therapy_history*v.th+w[v.ct];
+ const cm=Object.keys(C).reduce((a,c)=>a+w[c]*m[c],0),q=[...N.map(n=>[L(n[6],n[7]),w[n[0]]*(v[n[0]]-m[n[0]])]),[L('Prior therapy','先前治療'),w.Systemic_therapy_history*(v.th-m.Systemic_therapy_history)],[L('Cancer type','癌別'),w[v.ct]-cm]].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+ $('raw').textContent=sig(z).toFixed(2);$('cal').textContent=pc(sig(1.031*z-.866));
+ $('why').innerHTML=q.map(([n,x])=>{const p=Math.min(Math.abs(x)/1.6,1)*50;return`<div class="f"><span>${n}</span><div class="t"><i class="${x<0?'n':''}" style="width:${p}%;${x<0?'right':'left'}:50%"></i></div><b>${Math.abs(x)<.005?'0.00':(x>0?'+':'')+mi(x.toFixed(2))}</b></div>`}).join('')}
+function bar(){const t=+$('thr').value,r=D.thr[t-5],o=t/(100-t);$('tv').textContent=t+'%';
+ $('str').innerHTML=[[L('Calibrated score','校準後的分數'),r[3],r[4]],[L('Raw score read as a probability','把原始分數當成機率'),r[1],r[2]],[L('TMB at least 10','TMB 至少 10'),D.tmb[0],D.tmb[1]],[L('Treat everyone','全部治療'),D.n,D.resp]].map(([n,a,b])=>{const nb=(b-(a-b)*o)/D.n*100;return`<div class="s"><b>${n}</b><div><div class="k"><i style="width:${b/D.n*100}%"></i><i style="width:${(a-b)/D.n*100}%"></i></div><small>${L(`${b} responders and ${a-b} non-responders treated`,`治療了 ${b} 位有反應、${a-b} 位無反應的病人`)}</small></div><div><span class="nb${nb<0?' b':''}">${mi((Math.abs(nb)<.05?0:nb).toFixed(1))}</span><br><small>${L('net benefit','淨效益')}</small></div></div>`}).join('')}
+function all(){guess();build();bar();$('lz').setAttribute('aria-pressed',zh());$('le').setAttribute('aria-pressed',!zh())}
+$('guess').oninput=()=>{open=false;guess()};$('show').onclick=()=>{open=true;guess()};$('thr').oninput=bar;
+const set=l=>{H.lang=l;try{localStorage.lorisLang=l}catch{}all()};$('lz').onclick=()=>set('zh-Hant');$('le').onclick=()=>set('en');
+let sv;try{sv=localStorage.lorisLang}catch{}if(sv?sv==='zh-Hant':/^zh/i.test(navigator.language))H.lang='zh-Hant';
+all()
+}
+</script></body></html>
